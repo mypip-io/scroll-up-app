@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll Up - Anti-Doomscrolling Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        .scroll-container {
+            display: flex;
+            flex-direction: column-reverse;
+            min-height: 100vh;
+            padding: 20px;
+            padding-top: 200px;
+        }
+
+        .story-section {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            margin: 20px auto;
+            max-width: 700px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            font-size: 18px;
+            line-height: 1.8;
+            color: #2c3e50;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .story-section:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .story-section::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 16px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .story-section:hover::before {
+            opacity: 0.3;
+        }
+
+        .section-number {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .progress-card {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            min-width: 280px;
+            z-index: 1000;
+            border: 3px solid transparent;
+            background-clip: padding-box;
+        }
+
+        .progress-card::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            z-index: -1;
+        }
+
+        .rank-display {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .rank-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+
+        .rank-title {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .xp-bar-container {
+            margin: 16px 0;
+        }
+
+        .xp-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .xp-bar {
+            height: 24px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #58cc02, #7ce000);
+            border-radius: 12px;
+            transition: width 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .xp-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .daily-goal {
+            margin: 20px 0;
+            padding: 16px;
+            background: linear-gradient(135deg, rgba(255, 149, 0, 0.1), rgba(255, 200, 55, 0.1));
+            border-radius: 12px;
+            border: 2px solid #ff9500;
+        }
+
+        .daily-goal-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ff9500;
+            margin-bottom: 8px;
+        }
+
+        .daily-goal-bar {
+            height: 12px;
+            background: rgba(255, 149, 0, 0.2);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .daily-goal-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9500, #ffc837);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .stat-label {
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #58cc02, #7ce000);
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            animation: modalEnter 0.3s ease;
+        }
+
+        @keyframes modalEnter {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .level-up-modal {
+            text-align: center;
+        }
+
+        .level-up-icon {
+            font-size: 80px;
+            margin: 20px 0;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .level-up-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: transform 0.2s;
+        }
+
+        .leaderboard-item:hover {
+            transform: translateX(4px);
+            background: #e9ecef;
+        }
+
+        .leaderboard-rank {
+            font-size: 20px;
+            font-weight: 700;
+            color: #667eea;
+            margin-right: 16px;
+            min-width: 40px;
+        }
+
+        .leaderboard-info {
+            flex: 1;
+        }
+
+        .leaderboard-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .leaderboard-xp {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .leaderboard-icon {
+            font-size: 24px;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .friend-name {
+            font-weight: 600;
+        }
+
+        .friend-xp {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .invite-link-box {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 16px 0;
+            word-break: break-all;
+            font-size: 12px;
+            font-family: monospace;
+            border: 2px dashed #667eea;
+        }
+
+        .ranks-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: all 0.2s;
+        }
+
+        .rank-item.unlocked {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+            border: 2px solid #667eea;
+        }
+
+        .rank-item.current {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .rank-item-icon {
+            font-size: 28px;
+            margin-right: 12px;
+        }
+
+        .rank-item-info {
+            flex: 1;
+        }
+
+        .rank-item-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .rank-item-xp {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .toast {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: linear-gradient(135deg, #58cc02, #7ce000);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 3000;
+            animation: toastSlide 0.3s ease;
+            font-weight: 600;
+        }
+
+        @keyframes toastSlide {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .xp-gain {
+            position: fixed;
+            color: #58cc02;
+            font-weight: 700;
+            font-size: 24px;
+            z-index: 2500;
+            pointer-events: none;
+            animation: xpFloat 1s ease forwards;
+        }
+
+        @keyframes xpFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px);
+            }
+        }
+
+        .scroll-indicator {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+
+        .scroll-arrow {
+            font-size: 32px;
+            display: block;
+            animation: arrowBounce 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes arrowBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @media (max-width: 768px) {
+            .progress-card {
+                position: static;
+                margin: 0 auto 20px;
+                max-width: 100%;
+            }
+
+            .scroll-container {
+                padding-top: 20px;
+            }
+
+            .story-section {
+                padding: 24px;
+                font-size: 16px;
+            }
+
+            .modal-content {
+                padding: 24px;
+            }
+
+            .leaderboard-rank {
+                min-width: 30px;
+                font-size: 16px;
+            }
+        }
+
+        .username-prompt {
+            margin-bottom: 20px;
+        }
+
+        .username-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            margin-top: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .username-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-full {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .btn-full:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-card">
+        <div class="rank-display">
+            <div class="rank-icon" id="rankIcon">🌱</div>
+            <div class="rank-title" id="rankTitle">Beginner</div>
+        </div>
+
+        <div class="xp-bar-container">
+            <div class="xp-bar-label">
+                <span>XP</span>
+                <span id="xpText">0 / 100</span>
+            </div>
+            <div class="xp-bar">
+                <div class="xp-bar-fill" id="xpBar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="daily-goal">
+            <div class="daily-goal-label">
+                <span>Daily Goal 🎯</span>
+                <span id="dailyGoalText">0 / 500</span>
+            </div>
+            <div class="daily-goal-bar">
+                <div class="daily-goal-fill" id="dailyGoalBar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="stat-row">
+            <span class="stat-label">Sections:</span>
+            <span class="stat-value" id="sectionsCount">0</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Time:</span>
+            <span class="stat-value" id="timeSpent">0m</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Streak:</span>
+            <span class="stat-value" id="streakCount">0 🔥</span>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="openRanksModal()">🏆 Ranks</button>
+            <button class="btn btn-secondary" onclick="openFriendsModal()">👥 Friends</button>
+        </div>
+    </div>
+
+    <div class="scroll-container" id="scrollContainer">
+        <!-- Story sections will be dynamically added here -->
+    </div>
+
+    <div class="scroll-indicator" id="scrollIndicator">
+        <span class="scroll-arrow">⬆️</span>
+        <div>Scroll UP to begin!</div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div class="modal" id="levelUpModal">
+        <div class="modal-content level-up-modal">
+            <button class="modal-close" onclick="closeModal('levelUpModal')">&times;</button>
+            <div class="level-up-icon" id="levelUpIcon">🎉</div>
+            <div class="level-up-title">RANK UP!</div>
+            <h2 id="levelUpRank" style="font-size: 28px; margin: 16px 0;"></h2>
+            <p id="levelUpMessage" style="color: #666; margin-bottom: 24px;"></p>
+            <button class="btn-full" onclick="closeModal('levelUpModal')">Continue Journey</button>
+        </div>
+    </div>
+
+    <!-- Ranks Modal -->
+    <div class="modal" id="ranksModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('ranksModal')">&times;</button>
+            <h2 class="modal-title">🏆 Ranks & Progression</h2>
+            <div class="ranks-grid" id="ranksGrid"></div>
+        </div>
+    </div>
+
+    <!-- Friends Modal -->
+    <div class="modal" id="friendsModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('friendsModal')">&times;</button>
+            <h2 class="modal-title">👥 Friends & Leaderboard</h2>
+
+            <h3 style="margin-top: 24px; margin-bottom: 12px;">Your Friends</h3>
+            <div id="friendsList"></div>
+
+            <h3 style="margin-top: 24px; margin-bottom: 12px;">Invite Friends</h3>
+            <p style="color: #666; font-size: 14px; margin-bottom: 12px;">Share this link to let friends compare progress!</p>
+            <div class="invite-link-box" id="inviteLink"></div>
+            <button class="btn-full" onclick="copyInviteLink()">📋 Copy Link</button>
+
+            <h3 style="margin-top: 24px; margin-bottom: 12px;">Global Leaderboard</h3>
+            <div id="leaderboardList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Story content that loops infinitely
+        const storyParts = [
+            "The last tree on Earth stood alone on a hill. Its leaves whispered secrets to the wind. Secrets of a world that once was green.",
+            "Maya climbed the hill every day. She was seven years old. Too young to remember forests. But old enough to dream of them.",
+            "Her grandmother told her stories. Stories of endless woods. Of air that smelled like rain and earth. Of birdsong that filled the dawn.",
+            "But now the world was quiet. Too quiet. The silence pressed against Maya's ears like cotton. She longed for the noise of life.",
+            "One day, she found a seed. Buried in the dust at the tree's roots. It was small. Fragile. But it held a promise.",
+            "She planted it in secret. Watered it with precious drops. Whispered to it the stories her grandmother had told her.",
+            "Days passed. Then weeks. The seed slept beneath the earth. Maya began to lose hope. But she kept watering. Kept whispering.",
+            "On the forty-seventh day, a tiny green shoot emerged. So small it was almost invisible. But it was there. It was alive.",
+            "Maya danced. For the first time in her life, she danced. The old tree seemed to sway with her. Its leaves rustled with joy.",
+            "She told no one. This was her secret. Her rebellion against the gray world. Her proof that life could still find a way.",
+            "The shoot grew. Slowly, impossibly slowly. But it grew. Each new leaf was a miracle. Each inch of height a victory.",
+            "Maya's grandmother watched from the window. She knew. She had always known. Hope cannot be buried. It always finds the light.",
+            "Other children noticed Maya's daily climbs. They followed. At first she was angry. This was her tree, her secret.",
+            "But then she understood. Hope was not meant to be hoarded. It was meant to be shared. To spread like seeds on the wind.",
+            "She showed them the sapling. Their eyes widened. Some laughed. Some cried. All of them felt something they had never felt before.",
+            "They began to search. Every crack in the pavement. Every forgotten corner. Looking for more seeds. More possibilities.",
+            "And they found them. Dozens. Hundreds. As if the earth had been waiting. Holding its breath. Ready to exhale life once more.",
+            "The adults noticed. At first they were afraid. Change was dangerous. But the children's hope was contagious.",
+            "Maya's grandmother spoke at the town meeting. Her voice was old but strong. 'My generation failed,' she said. 'Let them succeed.'",
+            "The town transformed. Concrete was broken. Soil was turned. Every available space became a garden. A promise. A future.",
+            "Years passed. Maya grew tall alongside her tree. It was no longer the last tree on Earth. It was the first of many.",
+            "She stood on the hill on her twenty-first birthday. The world below was green. Not as it had been. But as it could be.",
+            "Her grandmother had passed. But she had died with a smile. The last of the old world. Witness to the birth of the new.",
+            "Maya's own daughter played at the tree's roots now. Finding her own seeds. Learning her own secrets from the wind.",
+            "The tree whispered still. But now its message was different. Not of loss. Not of endings. But of beginnings.",
+            "Because every ending carries within it the seed of a new beginning. Every last can become a first. Every silence can break into song.",
+            "Maya closed her eyes. Listened to the symphony of life around her. Birds. Wind. Laughter. The sound of hope taking root.",
+            "And in that moment she understood. The tree had never been the last. It had been waiting. For her. For them. For this.",
+        ];
+
+        // Rank definitions
+        const ranks = [
+            { icon: '🌱', name: 'Beginner', xp: 0 },
+            { icon: '🌿', name: 'Seedling', xp: 100 },
+            { icon: '🍀', name: 'Sprout', xp: 250 },
+            { icon: '🌳', name: 'Sapling', xp: 500 },
+            { icon: '🧭', name: 'Explorer', xp: 1000 },
+            { icon: '🚶', name: 'Wanderer', xp: 1500 },
+            { icon: '⛰️', name: 'Adventurer', xp: 2500 },
+            { icon: '🚀', name: 'Voyager', xp: 4000 },
+            { icon: '👑', name: 'Master', xp: 6000 },
+            { icon: '⭐', name: 'Legend', xp: 10000 },
+            { icon: '🔮', name: 'Mythic', xp: 15000 },
+            { icon: '♾️', name: 'Eternal', xp: 25000 },
+        ];
+
+        // Achievement thresholds
+        const achievements = [
+            { sections: 1, title: 'First Steps', message: 'You scrolled your first section!' },
+            { sections: 10, title: 'Getting Started', message: '10 sections completed!' },
+            { sections: 25, title: 'Committed', message: '25 sections - you\'re on a roll!' },
+            { sections: 50, title: 'Dedicated', message: '50 sections! Impressive!' },
+            { sections: 100, title: 'Century', message: '100 sections! You\'re a legend!' },
+        ];
+
+        // Global leaderboard (mock data)
+        const globalLeaderboard = [
+            { name: 'Sarah_Chen', xp: 18500, rank: '🔮 Mythic' },
+            { name: 'Alex_Rivers', xp: 12000, rank: '⭐ Legend' },
+            { name: 'Jordan_Park', xp: 8500, rank: '👑 Master' },
+            { name: 'Riley_Storm', xp: 5200, rank: '🚀 Voyager' },
+            { name: 'Casey_Moon', xp: 3100, rank: '⛰️ Adventurer' },
+            { name: 'Morgan_Sky', xp: 1800, rank: '🚶 Wanderer' },
+            { name: 'Quinn_Star', xp: 1200, rank: '🧭 Explorer' },
+            { name: 'Avery_Wild', xp: 650, rank: '🌳 Sapling' },
+        ];
+
+        // Game state
+        let gameState = {
+            username: '',
+            totalXP: 0,
+            dailyXP: 0,
+            sectionsScrolled: 0,
+            currentRankIndex: 0,
+            startTime: Date.now(),
+            lastVisit: Date.now(),
+            streak: 0,
+            friends: [],
+            achievementsUnlocked: [],
+        };
+
+        // Initialize game
+        function initGame() {
+            loadGameState();
+            checkDailyReset();
+            updateStreak();
+
+            if (!gameState.username) {
+                promptUsername();
+            }
+
+            parseFriendInvite();
+            generateInitialSections();
+            updateUI();
+            startTimeTracking();
+            setupScrollListener();
+        }
+
+        function promptUsername() {
+            const modal = document.getElementById('friendsModal');
+            const content = modal.querySelector('.modal-content');
+            content.innerHTML = `
+                <h2 class="modal-title">Welcome! 👋</h2>
+                <div class="username-prompt">
+                    <p style="color: #666; margin-bottom: 12px;">Choose your username to get started:</p>
+                    <input type="text" class="username-input" id="usernameInput" placeholder="Enter username" maxlength="20">
+                    <button class="btn-full" onclick="setUsername()">Start Journey</button>
+                </div>
+            `;
+            modal.classList.add('show');
+        }
+
+        function setUsername() {
+            const input = document.getElementById('usernameInput');
+            const username = input.value.trim();
+            if (username) {
+                gameState.username = username;
+                saveGameState();
+                closeModal('friendsModal');
+                showToast(`Welcome, ${username}! 🎉`);
+            }
+        }
+
+        function loadGameState() {
+            const saved = localStorage.getItem('scrollUpGameState');
+            if (saved) {
+                gameState = { ...gameState, ...JSON.parse(saved) };
+            }
+        }
+
+        function saveGameState() {
+            localStorage.setItem('scrollUpGameState', JSON.stringify(gameState));
+        }
+
+        function checkDailyReset() {
+            const lastVisit = new Date(gameState.lastVisit);
+            const today = new Date();
+
+            if (lastVisit.toDateString() !== today.toDateString()) {
+                gameState.dailyXP = 0;
+            }
+
+            gameState.lastVisit = Date.now();
+            saveGameState();
+        }
+
+        function updateStreak() {
+            const lastVisit = new Date(gameState.lastVisit);
+            const today = new Date();
+            const diffDays = Math.floor((today - lastVisit) / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 1) {
+                gameState.streak++;
+            } else if (diffDays > 1) {
+                gameState.streak = 1;
+            } else if (diffDays === 0 && gameState.streak === 0) {
+                gameState.streak = 1;
+            }
+
+            saveGameState();
+        }
+
+        function parseFriendInvite() {
+            const params = new URLSearchParams(window.location.search);
+            const friendData = params.get('friend');
+
+            if (friendData) {
+                try {
+                    const decoded = JSON.parse(atob(friendData));
+                    const exists = gameState.friends.some(f => f.name === decoded.name);
+
+                    if (!exists && decoded.name !== gameState.username) {
+                        gameState.friends.push(decoded);
+                        saveGameState();
+                        showToast(`Added ${decoded.name} as a friend! 🎉`);
+                    }
+                } catch (e) {
+                    console.error('Invalid friend invite');
+                }
+            }
+        }
+
+        function generateInitialSections() {
+            const container = document.getElementById('scrollContainer');
+            for (let i = 0; i < 5; i++) {
+                addStorySection();
+            }
+        }
+
+        function addStorySection() {
+            const container = document.getElementById('scrollContainer');
+            const sectionIndex = gameState.sectionsScrolled % storyParts.length;
+
+            const section = document.createElement('div');
+            section.className = 'story-section';
+            section.innerHTML = `
+                <div class="section-number">Section ${gameState.sectionsScrolled + 1}</div>
+                <p>${storyParts[sectionIndex]}</p>
+            `;
+
+            container.insertBefore(section, container.firstChild);
+        }
+
+        function setupScrollListener() {
+            let lastScrollY = window.scrollY;
+            let isScrolling;
+
+            window.addEventListener('scroll', () => {
+                const currentScrollY = window.scrollY;
+
+                // Hide scroll indicator after first scroll
+                if (gameState.sectionsScrolled === 0 && currentScrollY > 100) {
+                    document.getElementById('scrollIndicator').style.display = 'none';
+                }
+
+                // Detect upward scroll
+                if (currentScrollY < lastScrollY) {
+                    clearTimeout(isScrolling);
+                    isScrolling = setTimeout(() => {
+                        onScrollComplete();
+                    }, 150);
+                }
+
+                lastScrollY = currentScrollY;
+
+                // Add more sections when near top
+                if (currentScrollY < 500) {
+                    addStorySection();
+                }
+            });
+        }
+
+        function onScrollComplete() {
+            if (window.scrollY < lastScrollY - 50) {
+                gameState.sectionsScrolled++;
+                addXP(10);
+                checkAchievements();
+                saveGameState();
+                updateUI();
+            }
+        }
+
+        function addXP(amount) {
+            const oldRank = gameState.currentRankIndex;
+            gameState.totalXP += amount;
+            gameState.dailyXP += amount;
+
+            // Show XP gain animation
+            showXPGain(amount);
+
+            // Check for rank up
+            for (let i = ranks.length - 1; i >= 0; i--) {
+                if (gameState.totalXP >= ranks[i].xp) {
+                    gameState.currentRankIndex = i;
+                    break;
+                }
+            }
+
+            if (gameState.currentRankIndex > oldRank) {
+                showLevelUpModal();
+            }
+
+            saveGameState();
+        }
+
+        function showXPGain(amount) {
+            const xpElement = document.createElement('div');
+            xpElement.className = 'xp-gain';
+            xpElement.textContent = `+${amount} XP`;
+
+            const card = document.querySelector('.progress-card');
+            const rect = card.getBoundingClientRect();
+
+            xpElement.style.left = `${rect.left + rect.width / 2}px`;
+            xpElement.style.top = `${rect.top + rect.height / 2}px`;
+
+            document.body.appendChild(xpElement);
+
+            setTimeout(() => {
+                xpElement.remove();
+            }, 1000);
+        }
+
+        function checkAchievements() {
+            achievements.forEach(achievement => {
+                if (gameState.sectionsScrolled === achievement.sections) {
+                    if (!gameState.achievementsUnlocked.includes(achievement.sections)) {
+                        gameState.achievementsUnlocked.push(achievement.sections);
+                        showToast(`🎉 ${achievement.title}: ${achievement.message}`);
+                    }
+                }
+            });
+        }
+
+        function updateUI() {
+            const currentRank = ranks[gameState.currentRankIndex];
+            const nextRank = ranks[gameState.currentRankIndex + 1] || ranks[ranks.length - 1];
+
+            // Update rank display
+            document.getElementById('rankIcon').textContent = currentRank.icon;
+            document.getElementById('rankTitle').textContent = currentRank.name;
+
+            // Update XP bar
+            const xpInCurrentRank = gameState.totalXP - currentRank.xp;
+            const xpNeededForNextRank = nextRank.xp - currentRank.xp;
+            const xpProgress = Math.min((xpInCurrentRank / xpNeededForNextRank) * 100, 100);
+
+            document.getElementById('xpBar').style.width = `${xpProgress}%`;
+            document.getElementById('xpText').textContent = `${gameState.totalXP} / ${nextRank.xp}`;
+
+            // Update daily goal
+            const dailyProgress = Math.min((gameState.dailyXP / 500) * 100, 100);
+            document.getElementById('dailyGoalBar').style.width = `${dailyProgress}%`;
+            document.getElementById('dailyGoalText').textContent = `${gameState.dailyXP} / 500`;
+
+            // Update stats
+            document.getElementById('sectionsCount').textContent = gameState.sectionsScrolled;
+            document.getElementById('streakCount').textContent = `${gameState.streak} 🔥`;
+        }
+
+        function startTimeTracking() {
+            setInterval(() => {
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000 / 60);
+                document.getElementById('timeSpent').textContent = `${elapsed}m`;
+            }, 1000);
+        }
+
+        function showLevelUpModal() {
+            const rank = ranks[gameState.currentRankIndex];
+            document.getElementById('levelUpIcon').textContent = rank.icon;
+            document.getElementById('levelUpRank').textContent = rank.name;
+            document.getElementById('levelUpMessage').textContent = `You've reached ${rank.name} rank with ${gameState.totalXP} XP!`;
+            document.getElementById('levelUpModal').classList.add('show');
+        }
+
+        function openRanksModal() {
+            const grid = document.getElementById('ranksGrid');
+            grid.innerHTML = ranks.map((rank, index) => {
+                const isUnlocked = gameState.totalXP >= rank.xp;
+                const isCurrent = index === gameState.currentRankIndex;
+                let className = 'rank-item';
+                if (isCurrent) className += ' current';
+                else if (isUnlocked) className += ' unlocked';
+
+                return `
+                    <div class="${className}">
+                        <div class="rank-item-icon">${rank.icon}</div>
+                        <div class="rank-item-info">
+                            <div class="rank-item-name">${rank.name}</div>
+                            <div class="rank-item-xp">${rank.xp} XP ${isCurrent ? '(Current)' : ''}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('ranksModal').classList.add('show');
+        }
+
+        function openFriendsModal() {
+            // Update friends list
+            const friendsList = document.getElementById('friendsList');
+            if (gameState.friends.length === 0) {
+                friendsList.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">No friends yet. Share your invite link!</p>';
+            } else {
+                friendsList.innerHTML = gameState.friends.map(friend => `
+                    <div class="friend-item">
+                        <div>
+                            <div class="friend-name">${friend.name}</div>
+                            <div class="friend-xp">${friend.xp} XP - ${friend.rank}</div>
+                        </div>
+                        <div>${ranks.find(r => r.name === friend.rank)?.icon || '🌱'}</div>
+                    </div>
+                `).join('');
+            }
+
+            // Update invite link
+            const inviteData = {
+                name: gameState.username || 'Anonymous',
+                xp: gameState.totalXP,
+                rank: ranks[gameState.currentRankIndex].name
+            };
+            const encoded = btoa(JSON.stringify(inviteData));
+            const inviteUrl = `${window.location.origin}${window.location.pathname}?friend=${encoded}`;
+            document.getElementById('inviteLink').textContent = inviteUrl;
+
+            // Update leaderboard
+            const leaderboardList = document.getElementById('leaderboardList');
+            const allPlayers = [
+                { name: gameState.username || 'You', xp: gameState.totalXP, rank: ranks[gameState.currentRankIndex].name },
+                ...globalLeaderboard
+            ].sort((a, b) => b.xp - a.xp);
+
+            leaderboardList.innerHTML = allPlayers.slice(0, 10).map((player, index) => `
+                <div class="leaderboard-item" style="${player.name === gameState.username ? 'background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1)); border: 2px solid #667eea;' : ''}">
+                    <div class="leaderboard-rank">#${index + 1}</div>
+                    <div class="leaderboard-info">
+                        <div class="leaderboard-name">${player.name}</div>
+                        <div class="leaderboard-xp">${player.xp} XP - ${player.rank}</div>
+                    </div>
+                    <div class="leaderboard-icon">${ranks.find(r => r.name === player.rank)?.icon || '🌱'}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('friendsModal').classList.add('show');
+        }
+
+        function copyInviteLink() {
+            const link = document.getElementById('inviteLink').textContent;
+            navigator.clipboard.writeText(link).then(() => {
+                showToast('Invite link copied! 📋');
+            });
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('show');
+                }
+            });
+        });
+
+        // Initialize on load
+        initGame();
+    </script>
+</body>
+</html>
